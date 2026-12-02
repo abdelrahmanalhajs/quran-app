@@ -5,6 +5,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:provider/provider.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/offline_recitations.dart';
+import 'core/services/review_prompt.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/home/home_shell.dart';
 import 'screens/onboarding/onboarding_screen.dart';
@@ -42,6 +43,8 @@ Future<void> main() async {
     // player can synchronously prefer a downloaded surah on every play.
     await OfflineRecitations.instance.warmUp();
   }
+
+  await ReviewPrompt.instance.recordFirstSeen();
 
   final settings = SettingsProvider();
   await settings.load();
