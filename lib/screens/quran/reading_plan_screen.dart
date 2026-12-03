@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../../core/arabic_numbers.dart';
 import '../../core/services/notification_prefs.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/services/review_prompt.dart';
+import '../../state/audio_provider.dart';
 import '../../data/quran_repository.dart';
 import '../../state/reading_plan_provider.dart';
 import '../../widgets/responsive_center.dart';
@@ -54,6 +56,15 @@ class _ReadingPlanScreenState extends State<ReadingPlanScreen> {
   @override
   void initState() {
     super.initState();
+    // 7-day streak: ask once the plan screen opens (not while reading).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ReviewPrompt.instance.maybeRequest(
+        khatmaJustCompleted: false,
+        streak: context.read<ReadingPlanProvider>().streak,
+        audioPlaying: context.read<AudioProvider>().isPlaying,
+      );
+    });
     () async {
       final on = await readingReminderSetting.isEnabled();
       final t = await PlanReminderPrefs.readingTime();
@@ -476,7 +487,15 @@ class _KhatmaProgress extends StatelessWidget {
                   ),
                 );
                 if (ok == true) {
-                  await plan.endKhatma(completed: plan.khatmaComplete);
+                  final finished = plan.khatmaComplete;
+                  await plan.endKhatma(completed: finished);
+                  if (finished && context.mounted) {
+                    await ReviewPrompt.instance.maybeRequest(
+                      khatmaJustCompleted: true,
+                      streak: plan.streak,
+                      audioPlaying: context.read<AudioProvider>().isPlaying,
+                    );
+                  }
                 }
               },
               child: Text(
