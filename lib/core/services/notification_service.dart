@@ -219,7 +219,26 @@ class NotificationService {
   /// doubles as a "dismiss" action without needing a dedicated stop button.
   static Future<void> stopAthan() async => audioProvider?.stop();
 
+  static const _permissionAskedKey = 'notif_permission_requested';
+
+  /// True once the system permission prompt has been requested at least once.
+  /// permission_handler reports "not determined yet" as denied on iOS (and on
+  /// Android 13+ before the first request), so UI that warns about a denial
+  /// must also check this to avoid nagging users who were never asked.
+  static Future<bool> wasPermissionRequested() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(_permissionAskedKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<bool> requestPermission() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_permissionAskedKey, true);
+    } catch (_) {}
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin

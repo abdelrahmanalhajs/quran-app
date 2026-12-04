@@ -71,9 +71,12 @@ class _SettingsScreenState extends State<SettingsScreen>
     if (kIsWeb) return;
     try {
       final status = await Permission.notification.status;
-      // Only a real denial gets the banner; "not determined yet" is handled
-      // by the onboarding explainer and the first request.
-      final denied = status.isPermanentlyDenied || status.isDenied;
+      // permission_handler reports "not determined yet" as denied, so only
+      // warn once the system prompt was actually shown (and refused);
+      // users who were never asked, or chose "Not now", are not nagged.
+      final denied =
+          (status.isPermanentlyDenied || status.isDenied) &&
+          await NotificationService.wasPermissionRequested();
       if (mounted && denied != _notifDenied) {
         setState(() => _notifDenied = denied);
       }
