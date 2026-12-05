@@ -776,6 +776,7 @@ class _AyahDetailSheetState extends State<_AyahDetailSheet> {
             const Spacer(),
             IconButton(
               icon: const Icon(Icons.close),
+              tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
               onPressed: () => Navigator.of(context).pop(),
             ),
             const SizedBox(width: 4),
@@ -2025,6 +2026,9 @@ class _MushafPageViewState extends State<_MushafPageView>
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: _pageBg),
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   Expanded(

@@ -48,24 +48,36 @@ class StartMenuScreen extends StatelessWidget {
                         'assets/icon/app_icon.png',
                         width: 96,
                         height: 96,
+                        excludeFromSemantics: true,
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    'app_name'.tr(),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall,
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'app_name'.tr(),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall,
+                    ),
                   ),
                   const SizedBox(height: 28),
                   _ResumeCard(onTap: () => Navigator.of(context).pop(0)),
-                  GridView.count(
-                    crossAxisCount: 2,
+                  GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 1.25,
+                    // Fixed row height that grows with the system text size,
+                    // so labels never overflow at up to 200% text scale.
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 14,
+                      mainAxisExtent:
+                          MediaQuery.textScalerOf(
+                            context,
+                          ).clamp(maxScaleFactor: 2.0).scale(44) +
+                          90,
+                    ),
                     children: [
                       for (var i = 0; i < items.length; i++)
                         _MenuTile(
@@ -99,24 +111,32 @@ class _MenuTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.primaryContainer,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: scheme.primaryContainer,
         borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 40, color: scheme.onPrimaryContainer),
-            const SizedBox(height: 10),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: scheme.onPrimaryContainer,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 40, color: scheme.onPrimaryContainer),
+              const SizedBox(height: 10),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -143,7 +163,9 @@ class _ResumeCardState extends State<_ResumeCard> {
     super.initState();
     final settings = context.read<SettingsProvider>();
     if (settings.lastReadSurah != null && settings.lastReadPage != null) {
-      _surahs = context.read<QuranProvider>().repository
+      _surahs = context
+          .read<QuranProvider>()
+          .repository
           .getSurahList()
           .catchError((_) => <SurahSummary>[]);
     }
@@ -220,7 +242,9 @@ class _ResumeCardState extends State<_ResumeCard> {
                           ),
                         ),
                         Icon(
-                          Icons.chevron_right,
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.chevron_left
+                              : Icons.chevron_right,
                           color: scheme.onSecondaryContainer,
                         ),
                       ],
