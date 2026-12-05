@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/constants/athan.dart';
@@ -26,7 +27,9 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
+  bool _notifDenied = false;
   bool _notifEnabled = true;
   bool _zikrEnabled = false;
   bool _sleepEnabled = false;
@@ -47,7 +50,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadNotifPref();
+    _checkNotifPermission();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The user may have just enabled notifications in system Settings.
+    if (state == AppLifecycleState.resumed) _checkNotifPermission();
+  }
+
+  Future<void> _checkNotifPermission() async {
+    if (kIsWeb) return;
+    try {
+      final status = await Permission.notification.status;
+      // permission_handler reports "not determined yet" as denied, so only
+      // warn once the system prompt was actually shown (and refused);
+      // users who were never asked, or chose "Not now", are not nagged.
+      final denied =
+          (status.isPermanentlyDenied || status.isDenied) &&
+          await NotificationService.wasPermissionRequested();
+      if (mounted && denied != _notifDenied) {
+        setState(() => _notifDenied = denied);
+      }
+    } catch (_) {}
   }
 
   Future<void> _togglePreview(AthanOption athan) async {
@@ -296,6 +329,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const _OfflineRecitationsSection(),
             ],
             const Divider(),
+            if (_notifDenied)
+              Semantics(
+                container: true,
+                child: Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'settings.notif_denied_title'.tr(),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onErrorContainer,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'settings.notif_denied_body'.tr(),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onErrorContainer,
+                              ),
+                        ),
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(48, 48),
+                            ),
+                            onPressed: openAppSettings,
+                            child: Text('settings.notif_open_settings'.tr()),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             SwitchListTile(
               title: Text('settings.notifications'.tr()),
               value: _notifEnabled,
