@@ -1505,9 +1505,16 @@ class _MushafPageViewState extends State<_MushafPageView>
   /// [HomeShell] — instead of always reopening to the surah list.
   void _persistCurrentPage(int index) {
     final pageAyahs = _screenPages[index - _realPagesStart];
+    // First ayah of this surah on the page (a page can start in the
+    // previous surah), so Continue can show/scroll to surah:ayah.
+    final firstOfSurah = pageAyahs
+        .where((a) => a.surahNumber == widget.surahNumber)
+        .map((a) => a.numberInSurah)
+        .fold<int?>(null, (m, n) => m == null || n < m ? n : m);
     context.read<SettingsProvider>().setLastRead(
       widget.surahNumber,
       pageAyahs.first.page,
+      ayah: firstOfSurah,
     );
     // Counts towards the daily reading goal and the khatma.
     context.read<ReadingPlanProvider>().recordPage(pageAyahs.first.page);
