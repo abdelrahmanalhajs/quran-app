@@ -183,36 +183,46 @@ class _TasbihViewState extends State<TasbihView> {
                             color: scheme.primaryContainer,
                           ),
                           alignment: Alignment.center,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _num(count),
-                                style: Theme.of(context).textTheme.displayLarge
-                                    ?.copyWith(
-                                      color: scheme.onPrimaryContainer,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                              ),
-                              if (_target > 0)
+                          padding: const EdgeInsets.all(12),
+                          // The circle is a fixed size: shrink its text
+                          // rather than overflow at large text sizes.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
                                 Text(
-                                  '${'athkar.tasbih_target'.tr()}: ${_num(_target)}'
-                                  '${rounds > 0 ? '  ·  ×${_num(rounds)}' : ''}',
-                                  style: Theme.of(context).textTheme.bodyMedium
+                                  _num(count),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .displayLarge
                                       ?.copyWith(
                                         color: scheme.onPrimaryContainer,
+                                        fontWeight: FontWeight.bold,
                                       ),
                                 ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'athkar.tasbih_tap'.tr(),
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: scheme.onPrimaryContainer
-                                          .withValues(alpha: 0.7),
-                                    ),
-                              ),
-                            ],
+                                if (_target > 0)
+                                  Text(
+                                    '${'athkar.tasbih_target'.tr()}: ${_num(_target)}'
+                                    '${rounds > 0 ? '  ·  ×${_num(rounds)}' : ''}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: scheme.onPrimaryContainer,
+                                        ),
+                                  ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'athkar.tasbih_tap'.tr(),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: scheme.onPrimaryContainer
+                                            .withValues(alpha: 0.7),
+                                      ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -222,28 +232,36 @@ class _TasbihViewState extends State<TasbihView> {
               ),
             ),
             const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            // Wraps so Reset moves to its own line at large text sizes.
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              runSpacing: 8,
               children: [
-                Text('${'athkar.tasbih_target'.tr()}: '),
-                DropdownButton<int>(
-                  value: _target,
-                  items: [
-                    for (final t in _kTargets)
-                      DropdownMenuItem(
-                        value: t,
-                        child: Text(
-                          t == 0 ? 'athkar.tasbih_no_target'.tr() : _num(t),
-                        ),
-                      ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(child: Text('${'athkar.tasbih_target'.tr()}: ')),
+                    DropdownButton<int>(
+                      value: _target,
+                      items: [
+                        for (final t in _kTargets)
+                          DropdownMenuItem(
+                            value: t,
+                            child: Text(
+                              t == 0 ? 'athkar.tasbih_no_target'.tr() : _num(t),
+                            ),
+                          ),
+                      ],
+                      onChanged: (t) {
+                        if (t == null) return;
+                        setState(() => _target = t);
+                        _prefs?.setInt(_kTarget, t);
+                      },
+                    ),
                   ],
-                  onChanged: (t) {
-                    if (t == null) return;
-                    setState(() => _target = t);
-                    _prefs?.setInt(_kTarget, t);
-                  },
                 ),
-                const SizedBox(width: 16),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.refresh),
                   label: Text('athkar.tasbih_reset'.tr()),
