@@ -114,6 +114,8 @@ class _MenuTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      // excludeSemantics also drops the InkWell's tap, so expose it here.
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: scheme.primaryContainer,
@@ -198,6 +200,7 @@ class _ResumeCardState extends State<_ResumeCard> {
           child: Semantics(
             button: true,
             label: '${'start.resume_title'.tr()}: $name, $pageText',
+            onTap: widget.onTap,
             excludeSemantics: true,
             child: Material(
               color: scheme.secondaryContainer,
