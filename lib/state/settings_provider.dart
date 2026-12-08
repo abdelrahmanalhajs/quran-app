@@ -69,6 +69,7 @@ class SettingsProvider extends ChangeNotifier {
   static const _kQuranViewMode = 'quran_view_mode';
   static const _kLastReadSurah = 'last_read_surah';
   static const _kLastReadPage = 'last_read_page';
+  static const _kLastReadAyah = 'last_read_ayah';
   static const _kOnboardingDone = 'onboarding_done';
   static const _kNotifDeferred = 'notif_prompt_deferred';
   static const _kQuranSignsColored = 'quran_signs_colored';
@@ -83,6 +84,7 @@ class SettingsProvider extends ChangeNotifier {
   QuranViewMode _quranViewMode = QuranViewMode.page;
   int? _lastReadSurah;
   int? _lastReadPage;
+  int? _lastReadAyah;
   bool _onboardingDone = false;
 
   /// True when the user chose "Not now" on onboarding's notification
@@ -128,6 +130,10 @@ class SettingsProvider extends ChangeNotifier {
   int? get lastReadSurah => _lastReadSurah;
   int? get lastReadPage => _lastReadPage;
 
+  /// First ayah (1-based, within [lastReadSurah]) on the last-read page, or
+  /// null when unknown (e.g. data saved by an older app version).
+  int? get lastReadAyah => _lastReadAyah;
+
   /// A manually-placed "stop sign" the user drops on purpose to come back to
   /// later — distinct from [lastReadSurah]/[lastReadPage], which moves on
   /// every page turn and just resumes where reading was left off. Null until
@@ -168,6 +174,7 @@ class SettingsProvider extends ChangeNotifier {
         : QuranViewMode.page;
     _lastReadSurah = prefs.getInt(_kLastReadSurah);
     _lastReadPage = prefs.getInt(_kLastReadPage);
+    _lastReadAyah = prefs.getInt(_kLastReadAyah);
     _onboardingDone = prefs.getBool(_kOnboardingDone) ?? false;
     _notificationsDeferred = prefs.getBool(_kNotifDeferred) ?? false;
     _onboardedAtLaunch = _onboardingDone;
@@ -267,12 +274,24 @@ class SettingsProvider extends ChangeNotifier {
   /// (no [notifyListeners]) — nothing in the widget tree watches these
   /// two fields, only [HomeShell] reads them imperatively when resuming,
   /// so notifying here would just be a wasted broadcast on every swipe.
-  Future<void> setLastRead(int surahNumber, int page) async {
-    if (_lastReadSurah == surahNumber && _lastReadPage == page) return;
+  Future<void> setLastRead(int surahNumber, int page, {int? ayah}) async {
+    // A different surah invalidates a previously stored ayah; callers that
+    // don't know the ayah leave it null rather than keep a stale one.
+    if (_lastReadSurah == surahNumber &&
+        _lastReadPage == page &&
+        _lastReadAyah == ayah) {
+      return;
+    }
     _lastReadSurah = surahNumber;
     _lastReadPage = page;
+    _lastReadAyah = ayah;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_kLastReadSurah, surahNumber);
     await prefs.setInt(_kLastReadPage, page);
+    if (ayah != null) {
+      await prefs.setInt(_kLastReadAyah, ayah);
+    } else {
+      await prefs.remove(_kLastReadAyah);
+    }
   }
 }

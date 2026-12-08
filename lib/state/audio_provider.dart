@@ -161,6 +161,12 @@ class AudioProvider extends ChangeNotifier {
     return null;
   }
 
+  /// Public view of the saved "playing from ayah N" resume point for
+  /// [surahNumber]/[reciter]; null on a surah or reciter change (so a stale
+  /// point is never offered), first launch, or whole-surah position saves.
+  Future<int?> savedAyahFor(int surahNumber, Reciter reciter) =>
+      _savedAyahFor(surahNumber, reciter);
+
   /// Returns the saved playback position for [surahNumber]/[reciter], if the
   /// app was closed or navigated away while that surah was playing.
   Future<Duration?> savedPositionFor(int surahNumber, Reciter reciter) async {
