@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/responsive.dart';
+import '../../core/services/ayah_widget.dart';
 import '../../core/services/notification_prefs.dart';
 import '../../core/services/notification_service.dart';
 import '../../models/surah.dart';
@@ -51,7 +52,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       // athan/athkar-prayer reminders, makes "enabled" actually mean
       // scheduled rather than depending on a manual re-toggle.
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _rescheduleEnabledNotifications(),
+        (_) {
+          _rescheduleEnabledNotifications();
+          AyahWidget.update(arabic: context.locale.languageCode == 'ar');
+        },
       );
     }
     // Resumes straight into the last-read Mushaf page on a cold start —
@@ -158,6 +162,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // (iOS caps pending notifications at 64), so top them up whenever the
     // app comes back to the foreground.
     if (state == AppLifecycleState.resumed && !kIsWeb) {
+      AyahWidget.update(arabic: context.locale.languageCode == 'ar');
       NotificationService.refreshRollingReminders(
         arabic: context.locale.languageCode == 'ar',
       );

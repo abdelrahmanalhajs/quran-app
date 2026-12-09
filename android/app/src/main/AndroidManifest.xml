@@ -115,6 +115,19 @@
                 android:resource="@xml/prayer_times_widget_info" />
         </receiver>
 
+        <!-- Home-screen "prayer + ayah of the day" widget (medium, 4x2). -->
+        <receiver
+            android:name=".PrayerAyahWidgetProvider"
+            android:label="@string/widget_prayer_ayah_name"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/prayer_ayah_widget_info" />
+        </receiver>
+
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
